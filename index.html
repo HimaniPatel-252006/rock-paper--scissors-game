@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rock, Paper, Scissors 🎮</title>
+    <!-- Bootstrap 5 CSS CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts for a gaming vibe -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #121214;
+            color: #f8f9fa;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+        }
+        .game-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.8rem;
+            color: #ffca28;
+            text-shadow: 2px 2px #000;
+        }
+        .card {
+            background-color: #1a1a1e;
+            border: 2px solid #2d2d34;
+            border-radius: 15px;
+        }
+        .choice-btn {
+            font-size: 3rem;
+            transition: transform 0.2s, background-color 0.2s;
+            background-color: #2d2d34;
+            border: none;
+        }
+        .choice-btn:hover {
+            transform: scale(1.1);
+            background-color: #3e3e46;
+        }
+        .choice-btn:active {
+            transform: scale(0.95);
+        }
+        .display-box {
+            background-color: #121214;
+            border: 1px solid #2d2d34;
+            border-radius: 10px;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+        }
+        .log-container {
+            max-height: 150px;
+            overflow-y: auto;
+            background-color: #121214;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6 text-center">
+            
+            <!-- Game Title -->
+            <h1 class="game-title mb-4">RPS ARENA</h1>
+            
+            <div class="card p-4 shadow-lg">
+                <!-- Score Badges & Progress Bars -->
+                <div class="row mb-4 align-items-center">
+                    <div class="col-5">
+                        <h5 class="mb-1">Player</h5>
+                        <span class="badge bg-success fs-5 id='player-score'">0</span>
+                    </div>
+                    <div class="col-2 text-muted fw-bold">VS</div>
+                    <div class="col-5">
+                        <h5>Computer</h5>
+                        <span class="badge bg-danger fs-5 id='computer-score'">0</span>
+                    </div>
+                </div>
+
+                <!-- Match Progress (Energy / Health Bar) -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between small text-muted mb-1">
+                        <span>Match Energy (First to 5 wins!)</span>
+                    </div>
+                    <div class="progress" style="height: 20px; background-color: #2d2d34;">
+                        <div id="game-progress" class="progress-bar progress-bar-striped progress-bar-animated bg-warning" 
+                             role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="5">
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-secondary mb-4">
+
+                <!-- Battle Stage Display -->
+                <div class="row mb-4">
+                    <div class="col-5">
+                        <div id="player-display" class="display-box">❓</div>
+                    </div>
+                    <div class="col-2 d-flex align-items-center justify-content-center">
+                        <span class="fw-bold text-warning">⚡</span>
+                    </div>
+                    <div class="col-5">
+                        <div id="computer-display" class="display-box">❓</div>
+                    </div>
+                </div>
+
+                <!-- Round Status Announcement -->
+                <h3 id="round-result" class="text-info my-3 fw-bold">Make your move!</h3>
+
+                <!-- Action Control Buttons -->
+                <div class="d-flex justify-content-center gap-3 my-4">
+                    <button class="btn choice-btn p-3 rounded-circle" data-choice="rock">🪨</button>
+                    <button class="btn choice-btn p-3 rounded-circle" data-choice="paper">📄</button>
+                    <button class="btn choice-btn p-3 rounded-circle" data-choice="scissors">✂️</button>
+                </div>
+
+                <!-- History Log Section -->
+                <div class="text-start mt-2">
+                    <label class="text-muted small mb-1 fw-bold">Battle Log:</label>
+                    <div id="battle-log" class="log-container border border-secondary text-muted">
+                        <div>Game started. Waiting for Player 1...</div>
+                    </div>
+                </div>
+
+                <!-- Reset Button (Hidden Initially) -->
+                <button id="reset-btn" class="btn btn-warning fw-bold mt-4 py-2 text-dark d-none">PLAY AGAIN</button>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- jQuery CDN -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<!-- Bootstrap 5 Bundle JS CDN -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+$(document).ready(function() {
+    // Game State Variables
+    let playerScore = 0;
+    let computerScore = 0;
+    const maxScore = 5;
+    let gameOver = false;
+
+    // Map keywords to emojis
+    const emojiMap = {
+        rock: '🪨',
+        paper: '📄',
+        scissors: '✂️'
+    };
+
+    // Click event for choice buttons
+    $('.choice-btn').on('click', function() {
+        if (gameOver) return;
+
+        // 1. Capture Player Choice
+        const playerChoice = $(this).data('choice');
+        $('#player-display').text(emojiMap[playerChoice]);
+
+        // 2. Generate Computer Choice
+        const choices = ['rock', 'paper', 'scissors'];
+        const randomIndex = Math.floor(Math.random() * 3);
+        const computerChoice = choices[randomIndex];
+
+        // Simple flash animation trigger for the Computer Box
+        $('#computer-display').fadeOut(80, function() {
+            $(this).text(emojiMap[computerChoice]).fadeIn(80);
+            
+            // Run judgment logic AFTER animation completes
+            determineWinner(playerChoice, computerChoice);
+        });
+    });
+
+    // Main Game Logic Logic 
+    function determineWinner(player, computer) {
+        let resultMessage = "";
+        let logClass = "";
+
+        if (player === computer) {
+            resultMessage = "It's a Tie! 🤝";
+            logClass = "text-warning";
+        } else if (
+            (player === 'rock' && computer === 'scissors') ||
+            (player === 'paper' && computer === 'rock') ||
+            (player === 'scissors' && computer === 'paper')
+        ) {
+            playerScore++;
+            resultMessage = "You Win This Round! 🎉";
+            logClass = "text-success";
+            $('.badge.bg-success').text(playerScore); // Update Player Badge
+        } else {
+            computerScore++;
+            resultMessage = "Computer Wins This Round! 🤖";
+            logClass = "text-danger";
+            $('.badge.bg-danger').text(computerScore); // Update Computer Badge
+        }
+
+        // Update Text Notice Display
+        $('#round-result').text(resultMessage);
+
+        // Append action item to Battle Log
+        $('#battle-log').prepend(`<div class="${logClass}">• Player threw ${emojiMap[player]}, Computer threw ${emojiMap[computer]}.</div>`);
+
+        // Update Dynamic Health/Progress Bar
+        const totalRoundsPlayed = playerScore + computerScore;
+        const progressPercentage = (Math.max(playerScore, computerScore) / maxScore) * 100;
+        $('#game-progress').css('width', progressPercentage + '%');
+
+        // Check overall Ultimate Win/Loss criteria
+        checkGameStatus();
+    }
+
+    // Check for Final Match Status
+    function checkGameStatus() {
+        if (playerScore === maxScore || computerScore === maxScore) {
+            gameOver = true;
+            $('.choice-btn').addClass('disabled').css('opacity', '0.5');
+            $('#reset-btn').removeClass('d-none');
+
+            if (playerScore === maxScore) {
+                $('#round-result').text("👑 VICTORY! You won the Arena Match!").removeClass('text-info').addClass('text-success');
+                $('#battle-log').prepend(`<div class="text-success fw-bold">🏆 MATCH OVER: You defeated the AI!</div>`);
+            } else {
+                $('#round-result').text("💀 DEFEAT! The computer dominated!").removeClass('text-info').addClass('text-danger');
+                $('#battle-log').prepend(`<div class="text-danger fw-bold">❌ MATCH OVER: Better luck next time!</div>`);
+            }
+        }
+    }
+
+    // Reset button functionality
+    $('#reset-btn').on('click', function() {
+        playerScore = 0;
+        computerScore = 0;
+        gameOver = false;
+
+        // Reset badge visuals
+        $('.badge.bg-success').text('0');
+        $('.badge.bg-danger').text('0');
+        $('#game-progress').css('width', '0%');
+
+        // Clear screens
+        $('#player-display').text('❓');
+        $('#computer-display').text('❓');
+        $('#round-result').text('Make your move!').removeClass('text-success text-danger').addClass('text-info');
+        
+        // Re-enable interactive layout
+        $('.choice-btn').removeClass('disabled').css('opacity', '1');
+        $(this).addClass('d-none');
+        $('#battle-log').html('<div>New game started. Waiting for Player...</div>');
+    });
+});
+</script>
+</body>
+</html>
